@@ -1,4 +1,4 @@
-<header><b> Projeto de Análise de Dados - Bank Churn (Evasão Bancária)</b> </header>
+<h1 style="text-align: center;"><b></b>Projeto de Análise de Dados </h1></b> 
 
 Projeto de análise de dados com foco na identificação dos principais fatores associados à evasão de clientes (customer churn) em uma carteira bancária de 10.000 clientes.
 O objetivo foi investigar padrões de comportamento relacionados ao cancelamento de contas, estimar o impacto financeiro da evasão e desenvolver recomendações que possam auxiliar estratégias de retenção de clientes.
