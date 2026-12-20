@@ -1,0 +1,145 @@
+Pergunta de negócio 1: Onde estamos perdendo mais clientes?
+
+R: Alemanha
+Query:
+SELECT
+c.geography,
+c.gender,
+COUNT (*) AS total_clientes,
+SUM (cp.exited) AS total_churn,
+ROUND(100.0 * AVG(cp.exited), 2) AS taxa_churn_interna,
+ROUND(SUM(CASE WHEN cp.exited = 1 THEN cp.balance ELSE 0 end):: NUMERIC, 2) as saldo_perdido_usd
+FROM clientes c 
+INNER JOIN contas_produtos cp
+ON c.customer_id = cp.customer_id
+GROUP BY c.geography, c.gender
+ORDER BY taxa_churn_interna DESC; 
+
+
+Pergunta de negócio 2: Qual o perfil etário e de crédito de quem sai? 
+R: 40–49 anos concentra o maior volume de perdas. 50–59 anos tem o maior risco proporcional 
+Query:
+SELECT 
+CASE 
+WHEN c.age < 30 THEN '1. 18-29 anos'
+WHEN c.age < 40 THEN '2. 30-39 anos'
+WHEN c.age < 50 THEN '3. 40-49 anos'
+WHEN c.age < 60 THEN '4. 50-59 anos'
+ELSE '5. 60+ anos'
+END AS faixa_etaria,
+COUNT(*) AS total_clientes,
+SUM(cp.exited) as total_churn, 
+ROUND(AVG(cp.credit_score)::NUMERIC, 1) AS score_medio_geral,
+ROUND(AVG(cp.credit_score) FILTER (WHERE cp.exited = 1)::NUMERIC, 1) AS score_medio_churn,
+ROUND(AVG(cp.credit_score) FILTER (WHERE cp.exited = 0)::NUMERIC, 1) AS score_medio_retidos
+FROM clientes c
+INNER join contas_produtos cp
+on c.customer_id = cp.customer_id
+GROUP BY faixa_etaria;
+
+
+
+
+Pergunta de negócio 3: Clientes inativos e com saldo zerado saem mais? 
+R:Cliente com saldo sai mais do que quem está com saldo zerado
+Query:
+SELECT
+CASE 
+WHEN is_active_member = 1 then 'ativo'
+ELSE 'inativo'
+END AS status_atividade,
+CASE
+WHEN balance = 0 then 'saldo zerado'
+ELSE 'com saldo'
+END AS status_saldo,
+COUNT (*) AS total_clientes,
+sum(exited) as total_churn, 
+ROUND(100.0 * AVG(exited), 2) AS taxa_churn_percentage,
+ROUND(100.0 * AVG(balance):: NUMERIC, 2) as saldo_medio_usd
+FROM contas_produtos
+GROUP BY status_atividade,
+status_saldo
+ORDER BY taxa_churn_percentage DESC; 
+
+
+Pergunta de Negócio 4: Ter mais produtos ajuda a reter o cliente ou aumenta o churn? 
+R: Não. Grupos com 3 a 4 produtos tem taxa altíssima de evasão. 
+Query:
+SELECT
+cp.num_of_products,
+pr.plano_relacionamento,
+COUNT(*) AS total_clientes,
+SUM(cp.exited) as total_churn,
+ROUND(100.0 * AVG(cp.exited), 2) AS taxa_churn_pct,
+ROUND(AVG(cp.balance)::NUMERIC, 2) AS saldo_medio_usd
+FROM contas_produtos cp
+INNER JOIN parametros_receita pr
+ON cp.num_of_products = pr.num_of_products
+GROUP BY
+cp.num_of_products,
+pr.plano_relacionamento
+ORDER BY
+cp.num_of_products;
+
+
+
+
+
+
+
+
+
+Pergunta de Negócio 5: O tempo de relacionamento e ter cartão de crédito reduzem o churn? 
+R: As taxas gerais de churn ou não variam de 18.89% a 21.44, ou seja, não existe uma relação direta evidente do tempo de relacionamento e posse de cartão com a saída de clientes. 
+Query:
+SELECT
+cp.has_cr_card,
+CASE
+WHEN cp.tenure <= 2 THEN '1. 0-2 anos (Novos)'
+WHEN cp.tenure <= 6 THEN '2. 3-6 anos (Consolidados)'
+ELSE '3. 7-10 anos (Antigos)'
+END AS faixa_tempo,
+COUNT(*) AS total_clientes,
+SUM(cp.exited) AS total_churn,
+ROUND(100.0 * AVG(cp.exited), 2) AS taxa_churn_percentage
+FROM contas_produtos cp
+GROUP BY
+cp.has_cr_card,
+faixa_tempo
+ORDER BY
+taxa_churn_percentage DESC,
+faixa_tempo;
+
+Pergunta de Negócio 6: Qual é a receita anual em risco com o churn? 
+R: Private (4 produtos): perdeu 100,00% da receita interna ($ 146.527,74).
+Prime (3 produtos): perdeu 91,91% da receita interna ($ 456.953,61).
+Essencial (1 produto): perdeu 26,02% da receita interna mas como é o maior grupo, representa $ 2.114.109,05 perdidos.
+Query: 
+WITH receita_por_cliente AS (
+SELECT
+cp.customer_id,
+cp.num_of_products,
+pr.plano_relacionamento,
+cp.exited,
+cp.balance,
+pr.tarifa_anual_usd,
+ROUND((cp.balance * pr.taxa_spread_saldo)::NUMERIC, 2) AS receita_spread_usd,
+ROUND((pr.tarifa_anual_usd + (cp.balance * pr.taxa_spread_saldo))::NUMERIC, 2) AS receita_total_usd
+FROM contas_produtos cp
+INNER JOIN parametros_receita pr
+ON cp.num_of_products = pr.num_of_products
+)
+SELECT
+plano_relacionamento,
+COUNT(*) AS total_clientes,
+SUM(exited) AS total_churn,
+ROUND(SUM(receita_total_usd)::NUMERIC, 2) AS receita_total_carteira_usd,
+ROUND(SUM(CASE WHEN exited = 1 THEN receita_total_usd ELSE 0 END)::NUMERIC, 2) AS receita_perdida_churn_usd,
+ROUND(100.0 * SUM(CASE WHEN exited = 1 THEN receita_total_usd ELSE 0 END) / NULLIF(SUM(receita_total_usd), 0),
+2) AS pct_receita_em_risco
+FROM receita_por_cliente
+GROUP BY
+plano_relacionamento
+ORDER BY
+receita_perdida_churn_usd DESC;
+
