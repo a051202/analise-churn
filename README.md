@@ -33,9 +33,9 @@ O projeto utiliza três datasets fictícios disponibilizados na plataforma Kaggl
 
 
 
-| Dataset 1 | [Acessar no Kaggle](LINK_DATASET_1) |
-| Dataset 2 | [Acessar no Kaggle](LINK_DATASET_2) |
-| Dataset 3 | [Acessar no Kaggle](LINK_DATASET_3) |
+| Dataset 1 | [Acessar no Kaggle](https://www.kaggle.com/datasets/bhuviranga/customer-churn-data?resource=download) |
+| Dataset 2 | [Acessar no Kaggle](https://www.kaggle.com/datasets/shivamb/bank-customer-segmentation) |
+| Dataset 3 | [Acessar no Kaggle](https://www.kaggle.com/datasets/sakshigoyal7/credit-card-customers) |
 
 ---
 
